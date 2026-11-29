@@ -50,6 +50,7 @@ import { InboundList } from './list';
 import { LazyMount } from '@/components/utility';
 const InboundFormModal = lazy(() => import('./form/InboundFormModal'));
 const CloneInboundModal = lazy(() => import('./CloneInboundModal'));
+const PackageSetupModal = lazy(() => import('@/features/package-setup/PackageManagerModal'));
 const InboundInfoModal = lazy(() => import('./info/InboundInfoModal'));
 const AttachClientsModal = lazy(() => import('./clients/AttachClientsModal'));
 const AttachExistingClientsModal = lazy(() => import('./clients/AttachExistingClientsModal'));
@@ -157,6 +158,7 @@ export default function InboundsPage() {
     client_stats: applyClientStatsEvent,
   });
 
+  const [packageSetupOpen, setPackageSetupOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<'add' | 'edit'>('add');
   const [formDbInbound, setFormDbInbound] = useState<DBInbound | null>(null);
@@ -808,6 +810,7 @@ export default function InboundsPage() {
                       hasActiveNode={showNodeInfo}
                       hosts={hosts}
                       onAddInbound={onAddInbound}
+                      onPackageSetup={() => setPackageSetupOpen(true)}
                       onGeneralAction={onGeneralAction}
                       onRowAction={({ key, dbInbound }) =>
                         onRowAction({ key, dbInbound: dbInbound as unknown as DBInbound })
@@ -821,6 +824,13 @@ export default function InboundsPage() {
           </Layout.Content>
         </Layout>
 
+        <LazyMount when={packageSetupOpen}>
+          <PackageSetupModal
+            open={packageSetupOpen}
+            onClose={() => setPackageSetupOpen(false)}
+            onSaved={refresh}
+          />
+        </LazyMount>
         <LazyMount when={formOpen}>
           <InboundFormModal
             open={formOpen}

@@ -83,6 +83,8 @@ func allModels() []any {
 		&model.ClientHwid{},
 		&model.ClientExternalLink{},
 		&model.ClientGroup{},
+		&model.PackagePort{},
+		&model.PackageProfile{},
 		&model.HostGroupClientGroup{},
 		&model.InboundFallback{},
 		&model.Host{},

@@ -1,0 +1,61 @@
+.package-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.package-setup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
+}
+.package-setup-grid .ant-input-number {
+  width: 100%;
+}
+.package-setup-ports {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.package-setup-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.package-setup-preset {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--ant-color-border, #8884);
+  border-radius: 10px;
+}
+.package-setup-preset span,
+.package-setup small {
+  overflow-wrap: anywhere;
+}
+.package-setup-preset > span,
+.package-setup-preset > small {
+  color: var(--ant-color-text-secondary);
+}
+.package-setup .ant-alert-description ul {
+  padding-inline-start: 18px;
+  margin: 0;
+}
+.package-setup > .ant-btn {
+  justify-self: start;
+}
+@media (max-width: 767px) {
+  .package-setup-grid,
+  .package-setup-presets {
+    grid-template-columns: 1fr;
+  }
+  .package-setup-ports {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.package-setup > * {
+  min-width: 0;
+}
+.package-setup .ant-table-wrapper {
+  max-width: 100%;
+}

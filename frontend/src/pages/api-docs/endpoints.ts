@@ -330,6 +330,71 @@ export const sections: readonly Section[] = [
         errorResponse: '{\n  "success": false,\n  "msg": "Port 443 is already in use"\n}',
       },
       {
+        method: 'GET',
+        path: '/panel/api/inbounds/packagePorts',
+        summary: 'List main/public ports owned by the current panel user.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inbounds/packagePorts/add',
+        summary:
+          'Register a main/public TCP port. Does not edit AWS firewall rules or start a listener.',
+        body: '{"port":443}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/inbounds/packagePorts/:port/check',
+        summary:
+          'Fresh read-only check of the local listener and AWS public IPv4 TCP security-group permission. Unknown when IMDSv2, AWS CLI or instance role permissions are unavailable. Does not prove end-to-end reachability.',
+        params: [{ name: 'port', in: 'path', type: 'integer' }],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/inbounds/packageProfiles',
+        summary:
+          'List separately named logical packages owned by the current user. Packages may share a physical inbound.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inbounds/packageProfiles/add',
+        summary:
+          'Idempotently register a named package against an owned managed inbound. Creates a dedicated public Host rule and client group; same port and SNI can share an inbound.',
+        body: '{"portId":1,"inboundId":10,"name":"SLT Router / Fiber","sni":"zoom.us"}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/inbounds/packageProfiles/:packageId/clients',
+        summary: 'List up to the latest 500 clients belonging only to this logical package.',
+        params: [{ name: 'packageId', in: 'path', type: 'integer' }],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inbounds/packageProfiles/:packageId/clients',
+        summary:
+          'Create a client with the package inbound and public Host binding enforced server-side. totalGB is bytes; expiryTime is Unix milliseconds. Zero quota/expiry means unlimited.',
+        params: [{ name: 'packageId', in: 'path', type: 'integer' }],
+        body: '{"email":"client-1","totalGB":107374182400,"expiryTime":0}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inbounds/packageRouting/apply',
+        summary:
+          'Apply managed Nginx package routes after validating owned local wizard inbounds. Requires one-time Linux helper setup and XUI_PACKAGE_ROUTING=1.',
+        description:
+          'Uses saved internal ports and advertised endpoints, rejects panel/subscription port conflicts, preserves other managed routes, and rolls back config-test or reload failures. Does not enable inbounds; the wizard enables them only after success. Session/admin tokens only.',
+        body: JSON.stringify(
+          { routes: [{ inboundId: 10, publicPort: 443, transport: 'tcp', names: ['zoom.us'] }] },
+          null,
+          2,
+        ),
+        response: JSON.stringify({ success: true, obj: { applied: true, routes: 1 } }, null, 2),
+        errorResponse: JSON.stringify(
+          { success: false, msg: 'Automatic routing requires one-time server setup.' },
+          null,
+          2,
+        ),
+      },
+      {
         method: 'POST',
         path: '/panel/api/inbounds/del/:id',
         summary: 'Delete an inbound by ID. Also removes its associated client stats rows.',

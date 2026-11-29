@@ -61,6 +61,7 @@ export default function InboundList({
   hasActiveNode,
   hosts,
   onAddInbound,
+  onPackageSetup,
   onGeneralAction,
   onRowAction,
   onBulkDelete,
@@ -230,6 +231,11 @@ export default function InboundList({
           >
             {!isMobile && t('pages.inbounds.addInbound')}
           </Button>
+          {onPackageSetup && (
+            <Button onClick={onPackageSetup} aria-label="Package setup">
+              Package setup
+            </Button>
+          )}
           <Dropdown trigger={['click']} menu={generalActionsMenu}>
             <Button
               type="primary"
