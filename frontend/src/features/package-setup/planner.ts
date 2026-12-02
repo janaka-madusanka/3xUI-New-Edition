@@ -199,7 +199,7 @@ export function buildInboundPayload(
   }
   const externalProxy = [
     {
-      forceTls: 'same',
+      forceTls: route.transport === 'tcp' ? 'tls' : 'none',
       dest: options.address,
       port: route.publicPort,
       remark: '',

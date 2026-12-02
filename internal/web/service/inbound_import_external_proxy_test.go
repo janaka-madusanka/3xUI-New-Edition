@@ -23,7 +23,7 @@ func TestAddInbound_ImportConvertsExternalProxyToHosts(t *testing.T) {
 		"security":"none",
 		"externalProxy":[
 			{"forceTls":"same","dest":"snapp.ir","port":8080,"remark":"","sni":"","alpn":[],"pinnedPeerCertSha256":[],"echConfigList":""},
-			{"forceTls":"tls","dest":"cdn.example.com","port":8443,"remark":"front","sni":"sni.example.com","fingerprint":"chrome","alpn":["h2","h3"],"pinnedPeerCertSha256":["AAAA"],"echConfigList":"ECHV"}
+			{"forceTls":"tls","dest":"cdn.example.com","port":8443,"remark":"front","sni":"sni.example.com","fingerprint":"chrome","alpn":["h2","h3"],"pinnedPeerCertSha256":["AAAA"],"echConfigList":"ECHV","verifyPeerCertByName":"cert.example.com","allowInsecure":true}
 		]
 	}`
 	settings := `{"clients":[{"id":"6df5616b-ebfd-4186-86d5-4bce29fe8805","email":"imp_user","subId":"s-imp","enable":true}],"decryption":"none","encryption":"none"}`
@@ -60,6 +60,9 @@ func TestAddInbound_ImportConvertsExternalProxyToHosts(t *testing.T) {
 	}
 
 	b := hosts[1]
+	if b.VerifyPeerCertByName != "cert.example.com" || !b.AllowInsecure {
+		t.Fatalf("host TLS verification fields lost on import: %+v", b)
+	}
 	if b.SortOrder != 1 || b.Security != "tls" || b.Address != "cdn.example.com" || b.Port != 8443 ||
 		b.Remark != "front" || b.Sni != "sni.example.com" || b.Fingerprint != "chrome" || b.EchConfigList != "ECHV" {
 		t.Fatalf("host B mapping wrong: %+v", b)

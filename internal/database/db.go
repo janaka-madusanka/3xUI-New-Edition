@@ -1049,6 +1049,8 @@ func externalProxyEntryToHost(inboundId, index int, ep map[string]any) *model.Ho
 	sni, _ := ep["sni"].(string)
 	fingerprint, _ := ep["fingerprint"].(string)
 	ech, _ := ep["echConfigList"].(string)
+	verifyName, _ := ep["verifyPeerCertByName"].(string)
+	allowInsecure, _ := ep["allowInsecure"].(bool)
 	return &model.Host{
 		GroupId:              random.NumLower(16),
 		InboundId:            inboundId,
@@ -1063,6 +1065,8 @@ func externalProxyEntryToHost(inboundId, index int, ep map[string]any) *model.Ho
 		Alpn:                 anyToNonEmptyStrings(ep["alpn"]),
 		PinnedPeerCertSha256: anyToNonEmptyStrings(ep["pinnedPeerCertSha256"]),
 		EchConfigList:        ech,
+		VerifyPeerCertByName: verifyName,
+		AllowInsecure:        allowInsecure,
 		RandomCount:          1,
 	}
 }

@@ -51,10 +51,38 @@ function plan() {
   return buildPackagePlan(options({ selected: ['slt-zoom'] }), []);
 }
 describe('PDF package preset routing', () => {
-  it('covers all 15 PDF entries and merges overlapping routing names into 10 routes', () => {
+  it('selects the agreed eleven 443 packages and keeps Airtel YouTube on 2053', () => {
+    const selected = PACKAGE_PRESETS.filter((p) => p.port === 443);
+    expect(selected).toHaveLength(11);
+    expect(selected.some((p) => p.id === 'airtel-youtube')).toBe(false);
+    expect(PACKAGE_PRESETS.find((p) => p.id === 'airtel-youtube')).toMatchObject({
+      port: 2053,
+      names: ['m.youtube.com'],
+    });
+    const opts = options({ selected: selected.map((p) => p.id), startPort: 12001 });
+    const first = buildPackagePlan(
+      options({
+        selected: ['dialog-zoom-724', 'dialog-zoom-298', 'dialog-zoom-224', 'slt-zoom'],
+        startPort: 12001,
+      }),
+      [],
+    );
+    const existing = first.routes.map((route, i) => ({
+      ...buildInboundPayload(route, first.options, template),
+      id: i + 2,
+    }));
+    const result = buildPackagePlan(opts, existing);
+    expect(result.routes).toHaveLength(8);
+    expect(result.routes.filter((r) => r.existingId).map((r) => r.internalPort)).toEqual([
+      12001, 12002,
+    ]);
+    expect(new Set(result.routes.map((r) => r.internalPort)).size).toBe(8);
+  });
+
+  it('covers the reconciled catalog and merges overlapping routing names', () => {
     const result = buildPackagePlan(options(), []);
-    expect(PACKAGE_PRESETS).toHaveLength(15);
-    expect(result.routes).toHaveLength(10);
+    expect(PACKAGE_PRESETS).toHaveLength(17);
+    expect(result.routes).toHaveLength(12);
     expect(result.routes.find((r) => r.names.includes('aka.ms'))?.packages).toHaveLength(3);
     expect(result.routes.find((r) => r.names.includes('support.zoom.us'))?.packages).toHaveLength(
       3,
@@ -63,7 +91,7 @@ describe('PDF package preset routing', () => {
       2,
     );
     expect(result.routes.find((r) => r.names.includes('fast.com'))?.names).toContain('netflix.com');
-    expect(new Set(result.routes.map((r) => r.internalPort)).size).toBe(10);
+    expect(new Set(result.routes.map((r) => r.internalPort)).size).toBe(12);
   });
   it('allocates around existing inbound, public and panel ports without modifying existing rows', () => {
     const existing = [{ id: 1, port: 10443, listen: '127.0.0.1' }];
@@ -94,6 +122,7 @@ describe('PDF package preset routing', () => {
     expect(JSON.parse(payload.settings).clients).toEqual([]);
     const stream = JSON.parse(payload.streamSettings);
     expect(stream.externalProxy[0]).toMatchObject({
+      forceTls: 'tls',
       dest: 'vpn.example.com',
       port: 443,
       sni: 'zoom.us',

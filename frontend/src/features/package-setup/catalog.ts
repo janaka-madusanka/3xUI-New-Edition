@@ -1,4 +1,4 @@
-// Presets transcribed from the user's "Available packages, their SNI and port.pdf".
+// Presets reconciled from the supplied PDF and user-provided configurations.
 // They describe connection settings, not verified carrier billing or speed policies.
 export interface PackagePreset {
   id: string;
@@ -69,7 +69,7 @@ export const PACKAGE_PRESETS: PackagePreset[] = [
   },
   {
     id: 'airtel-tiktok',
-    name: 'Airtel TikTok 297 / 997',
+    name: 'Airtel TikTok 297 / 997 / 277',
     network: 'Airtel',
     port: 443,
     names: ['tiktok.com'],
@@ -79,8 +79,8 @@ export const PACKAGE_PRESETS: PackagePreset[] = [
     id: 'airtel-youtube',
     name: 'Airtel YouTube 260',
     network: 'Airtel',
-    port: 443,
-    names: ['youtube.com'],
+    port: 2053,
+    names: ['m.youtube.com'],
     transport: 'tcp',
   },
   {
@@ -90,6 +90,24 @@ export const PACKAGE_PRESETS: PackagePreset[] = [
     port: 443,
     names: ['web.whatsapp.com', 'facebook.com', 'fbcdn.com'],
     transport: 'tcp',
+  },
+  {
+    id: 'airtel-social-135',
+    name: 'Airtel Social 135',
+    network: 'Airtel',
+    port: 443,
+    names: ['whatsapp.net'],
+    transport: 'tcp',
+    note: 'User-supplied configuration; carrier compatibility is not yet verified.',
+  },
+  {
+    id: 'hutch-all-social',
+    name: 'Hutch All Social',
+    network: 'Hutch',
+    port: 443,
+    names: ['t.me'],
+    transport: 'tcp',
+    note: 'User-supplied configuration; carrier compatibility is not yet verified.',
   },
   {
     id: 'mobitel-zoom',
