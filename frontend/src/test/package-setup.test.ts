@@ -233,6 +233,36 @@ describe('resumable draft setup', () => {
     expect(await createPackageInbounds(f.api, resume, template, () => {})).toBe(true);
     expect(f.writes()).toBe(writes);
   });
+  it('resumes with the port-qualified address returned by the Hosts API without duplicate writes', async () => {
+    const f = fake();
+    expect(await createPackageInbounds(f.api, plan(), template, () => {})).toBe(true);
+    for (const host of f.hosts) host.hosts = host.hosts.map((address) => `${address}:${host.port}`);
+    const writes = f.writes();
+    expect(
+      await createPackageInbounds(
+        f.api,
+        buildPackagePlan(plan().options, f.rows),
+        template,
+        () => {},
+      ),
+    ).toBe(true);
+    expect(f.writes()).toBe(writes);
+  });
+  it('rejects a conflicting port embedded in an existing Host address', async () => {
+    const f = fake();
+    await createPackageInbounds(f.api, plan(), template, () => {});
+    f.hosts[0].hosts = ['vpn.example.com:8443'];
+    const writes = f.writes();
+    expect(
+      await createPackageInbounds(
+        f.api,
+        buildPackagePlan(plan().options, f.rows),
+        template,
+        () => {},
+      ),
+    ).toBe(false);
+    expect(f.writes()).toBe(writes);
+  });
   it('validates the whole batch before writing and stops on conflicting existing Host rules', async () => {
     const f = fake();
     await expect(createPackageInbounds(f.api, plan(), undefined, () => {})).rejects.toThrow(

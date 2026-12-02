@@ -1,3 +1,4 @@
+import { withHostPort } from '@/lib/hosts/host-port';
 import { coerceInboundJsonField } from '@/models/dbinbound';
 import type { HostRecord } from '@/schemas/api/host';
 import {
@@ -77,7 +78,9 @@ export async function createPackageInbounds(
             !h.isDisabled &&
             h.port === expected.port &&
             h.hosts.length === 1 &&
-            h.hosts[0] === plan.options.address &&
+            // The Hosts API formats addresses with their explicit port.
+            (h.hosts[0] === plan.options.address ||
+              h.hosts[0] === withHostPort([plan.options.address], route.publicPort)[0]) &&
             (h.sni ?? '') === expected.sni &&
             h.security === expected.security &&
             (h.hostHeader ?? '') === expected.hostHeader &&
