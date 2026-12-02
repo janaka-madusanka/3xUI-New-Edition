@@ -87,44 +87,49 @@ func (a *InboundController) packageProfiles(c *gin.Context) {
 	err := database.GetDB().Where("user_id = ?", owner).Order("id").Find(&rows).Error
 	jsonObj(c, rows, err)
 }
+
+type packageProfileInput struct {
+	PortID    int    `json:"portId"`
+	InboundID int    `json:"inboundId"`
+	Name      string `json:"name"`
+	SNI       string `json:"sni"`
+}
+
 func (a *InboundController) addPackageProfile(c *gin.Context) {
 	owner := packageUser(c)
 	if owner == 0 {
 		return
 	}
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 16384)
-	var body struct {
-		PortID    int    `json:"portId"`
-		InboundID int    `json:"inboundId"`
-		Name      string `json:"name"`
-		SNI       string `json:"sni"`
-	}
+	var body packageProfileInput
 	if err := c.ShouldBindJSON(&body); err != nil {
 		jsonMsg(c, "Invalid package", err)
 		return
 	}
+	packageProfileMu.Lock()
+	defer packageProfileMu.Unlock()
+	row, err := a.registerPackageProfile(owner, body)
+	jsonObj(c, row, err)
+}
+
+// Caller serializes setup writes; used by manual registration and bulk import.
+func (a *InboundController) registerPackageProfile(owner int, body packageProfileInput) (*model.PackageProfile, error) {
 	body.Name = strings.TrimSpace(body.Name)
 	body.SNI = strings.ToLower(strings.TrimSpace(body.SNI))
 	if body.Name == "" || len(body.Name) > 256 {
-		jsonMsg(c, "Invalid package", errors.New("package name must contain 1 to 256 bytes"))
-		return
+		return nil, errors.New("package name must contain 1 to 256 bytes")
 	}
-	packageProfileMu.Lock()
-	defer packageProfileMu.Unlock()
 	db := database.GetDB()
 	var port model.PackagePort
 	if err := db.Where("id = ? AND user_id = ?", body.PortID, owner).First(&port).Error; err != nil {
-		jsonMsg(c, "Public port unavailable", err)
-		return
+		return nil, err
 	}
 	var ib model.Inbound
 	if err := db.Where("id = ? AND user_id = ? AND node_id IS NULL", body.InboundID, owner).First(&ib).Error; err != nil {
-		jsonMsg(c, "Inbound unavailable", err)
-		return
+		return nil, err
 	}
 	if ib.Listen != "127.0.0.1" || ib.Protocol != "vless" || !strings.HasPrefix(ib.Tag, "nexa-pkg-") {
-		jsonMsg(c, "Invalid package", errors.New("select a managed local package inbound"))
-		return
+		return nil, errors.New("select a managed local package inbound")
 	}
 	var stream struct {
 		Network  string `json:"network"`
@@ -143,30 +148,25 @@ func (a *InboundController) addPackageProfile(c *gin.Context) {
 		} `json:"externalProxy"`
 	}
 	if err := json.Unmarshal([]byte(ib.StreamSettings), &stream); err != nil {
-		jsonMsg(c, "Invalid stream", err)
-		return
+		return nil, err
 	}
 	isTLS := (stream.Network == "tcp" || stream.Network == "raw") && stream.Security == "tls"
 	if len(stream.Endpoints) != 1 || stream.Endpoints[0].Port != port.Port || ((!isTLS || stream.TLS.ServerName != body.SNI) && (stream.Network != "xhttp" || stream.HTTP.Host != body.SNI)) {
-		jsonMsg(c, "Invalid package", errors.New("SNI and public port must match the saved inbound endpoint"))
-		return
+		return nil, errors.New("SNI and public port must match the saved inbound endpoint")
 	}
 	row := model.PackageProfile{UserID: owner, PortID: port.Id, Name: body.Name, SNI: body.SNI, InboundID: ib.Id}
 	err := db.Where("user_id = ? AND port_id = ? AND name = ?", owner, port.Id, body.Name).FirstOrCreate(&row).Error
 	if err != nil {
-		jsonMsg(c, "Package save failed", err)
-		return
+		return nil, err
 	}
 	if row.InboundID != ib.Id || row.SNI != body.SNI {
-		jsonMsg(c, "Package name already used", errors.New("use a different name; existing clients are preserved"))
-		return
+		return nil, errors.New("use a different name; existing clients are preserved")
 	}
 	groupID := fmt.Sprintf("nexa-package-%d-%d", owner, row.Id)
 	groupName := groupID
 	var hosts []model.Host
 	if err = db.Where("group_id = ?", groupID).Find(&hosts).Error; err != nil {
-		jsonMsg(c, "Host lookup failed", err)
-		return
+		return nil, err
 	}
 	if len(hosts) == 0 {
 		host := entity.HostGroup{GroupId: groupID, InboundIds: []int{ib.Id}, Hosts: []string{stream.Endpoints[0].Dest}, Remark: row.Name, Port: port.Port, Security: "none", Fingerprint: "chrome", HostHeader: stream.HTTP.Host, Path: stream.HTTP.Path}
@@ -178,8 +178,7 @@ func (a *InboundController) addPackageProfile(c *gin.Context) {
 		}
 		svc := service.HostService{}
 		if _, err = svc.AddHostGroup(&host); err != nil {
-			jsonMsg(c, "Host creation failed; retry setup", err)
-			return
+			return nil, err
 		}
 	}
 	var group model.ClientGroup
@@ -188,13 +187,12 @@ func (a *InboundController) addPackageProfile(c *gin.Context) {
 		err = a.clientService.CreateGroup(groupName, []string{groupID})
 	}
 	if err != nil {
-		jsonMsg(c, "Client group creation failed; retry setup", err)
-		return
+		return nil, err
 	}
 	err = db.Model(&row).Updates(map[string]any{"host_group_id": groupID, "client_group": groupName}).Error
 	row.HostGroupID = groupID
 	row.ClientGroup = groupName
-	jsonObj(c, row, err)
+	return &row, err
 }
 func ownedPackage(c *gin.Context) (*model.PackageProfile, error) {
 	owner := packageUser(c)

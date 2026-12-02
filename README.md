@@ -230,3 +230,16 @@ Tools and integrations built by the community around 3x-ui.
   <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=rank&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=rank" /><img alt="Star History Rank" src="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=rank" /></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=trending&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=trending" /><img alt="GitHub Trending Repository of the Day" src="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=trending" /></picture>
  </a>
 </p>
+
+
+### Portable package setup API (NEXA integration)
+
+This edition provides admin-authenticated endpoints under `panel/api/inbounds`:
+
+- `GET /packageSetup/export`: version-1 manifest containing names, SNI, public ports and source IDs. Client credentials, usage, certificates and private keys are excluded.
+- `POST /packageSetup/preview`: `{manifest,address,verifyName,templateId,xhttpTemplateId,startPort}`. Plans available internal ports, shared routes and named profiles; returns `planToken` without modifying the panel.
+- `POST /packageSetup/import`: the same input plus `planToken`. Creates reusable disabled drafts, named client groups/public host rules, applies the fixed routing helper, then enables the routes. Returns source-to-target inbound/profile mappings. Request a fresh preview before retrying after partial completion.
+
+Install/initialize `scripts/package-routing/install.sh` on the target and enable `XUI_PACKAGE_ROUTING=1` as documented by that helper. The target needs its own TLS certificate template (local certificate/key paths); encrypted XHTTP imports need a native-encryption XHTTP template. Source keys and certificates are never transferred. DNS, EC2 security group changes and initial certificate issuance remain server setup tasks. Public endpoints in generated links/QR codes use the main port; internal listeners bind only to loopback.
+
+Setup import does not copy clients, consumption or subscription expiry. NEXA adds paused target package connections after validating the returned mappings; use its subscription migration flow separately. Repeated imports reuse matching managed routes/profiles and refuse conflicting settings rather than overwriting existing clients. The helper must be initialized before import; a failed helper leaves drafts available for retry.
